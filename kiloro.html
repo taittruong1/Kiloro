@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Free circuit calculators that show every step: Ohm's law, voltage divider, series and parallel resistors, RC circuit, LED resistor, op-amp gain, battery life, resistor color codes and binary, hex and decimal conversion.">
+<title>Kiloro</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: a header, a tab strip of tools, then inputs beside a worked solution; stacks to one column on phones. */
+:root {
+  --bg: #eef1ef;
+  --surface: #fafbfa;
+  --field: #ffffff;
+  --fg: #17201d;
+  --muted: #5a6762;
+  --line: #cdd5d1;
+  --accent: #0b6b57;
+  --accent-fg: #ffffff;
+  --accent-soft: #dcece6;
+  --err: #a8321f;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1513;
+    --surface: #161d1a;
+    --field: #0f1513;
+    --fg: #e6ece9;
+    --muted: #93a29b;
+    --line: #2b3631;
+    --accent: #3fd1a5;
+    --accent-fg: #04201a;
+    --accent-soft: #15302a;
+    --err: #ff9a8a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1513;
+  --surface: #161d1a;
+  --field: #0f1513;
+  --fg: #e6ece9;
+  --muted: #93a29b;
+  --line: #2b3631;
+  --accent: #3fd1a5;
+  --accent-fg: #04201a;
+  --accent-soft: #15302a;
+  --err: #ff9a8a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 980px; margin: 0 auto; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; margin-bottom: 20px; }
+h1 { font-size: 1.75rem; line-height: 1.1; margin: 0; letter-spacing: -0.02em; font-weight: 600; text-wrap: balance; }
+h1 span { font-family: var(--font-mono); font-weight: 400; color: var(--accent); }
+.tag { color: var(--muted); margin: 0; font-size: 0.9rem; }
+
+nav { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; scrollbar-width: thin; }
+nav a {
+  flex: none; padding: 8px 14px; border: 1px solid var(--line); border-radius: 6px;
+  color: var(--fg); text-decoration: none; font-weight: 500; font-size: 0.9rem; background: var(--surface);
+}
+nav a:hover { border-color: var(--accent); }
+nav a[aria-current="page"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+nav a:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.panel { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: start; }
+@media (max-width: 720px) { .panel { grid-template-columns: minmax(0, 1fr); } }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; min-width: 0; }
+h2 { font-size: 1.05rem; margin: 0 0 4px; font-weight: 600; }
+.blurb { color: var(--muted); margin: 0 0 16px; font-size: 0.9rem; }
+.row { display: grid; gap: 4px; margin-bottom: 12px; }
+.row label { font-size: 0.8rem; font-weight: 500; color: var(--muted); letter-spacing: 0.02em; }
+.inp { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 6px; background: var(--field); }
+.inp:focus-within { border-color: var(--accent); }
+.inp input {
+  flex: 1; min-width: 0; border: 0; background: transparent; color: var(--fg);
+  font-family: var(--font-mono); font-size: 1rem; padding: 9px 10px; outline: none;
+}
+.inp .u { display: grid; place-items: center; padding: 0 12px; font-family: var(--font-mono); color: var(--muted); border-left: 1px solid var(--line); min-width: 44px; }
+.hint { color: var(--muted); font-size: 0.8rem; margin: 14px 0 0; }
+.hint code { font-family: var(--font-mono); }
+
+.results { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.res { background: var(--accent-soft); border-radius: 6px; padding: 10px 12px; min-width: 0; }
+.res .k { font-size: 0.75rem; color: var(--muted); letter-spacing: 0.03em; }
+.res .v { font-family: var(--font-mono); font-weight: 700; font-size: 1.15rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+h3 { font-size: 0.8rem; margin: 0 0 8px; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
+.steps { margin: 0; padding-left: 22px; display: grid; gap: 12px; }
+.steps li::marker { color: var(--muted); font-family: var(--font-mono); font-size: 0.85rem; }
+.steps .f { color: var(--muted); font-family: var(--font-mono); font-size: 0.85rem; overflow-wrap: anywhere; }
+.steps .s { font-family: var(--font-mono); font-size: 0.9rem; overflow-wrap: anywhere; }
+.steps .r { font-family: var(--font-mono); font-size: 0.95rem; font-weight: 700; color: var(--accent); overflow-wrap: anywhere; }
+.note { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
+.msg { color: var(--muted); margin: 0; }
+.msg.err { color: var(--err); }
+footer { margin-top: 22px; color: var(--muted); font-size: 0.8rem; }
+.copy { margin-top: 16px; font: inherit; font-weight: 500; font-size: 0.85rem; padding: 8px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--fg); cursor: pointer; }
+.copy:hover { border-color: var(--accent); }
+.copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bands { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.band { display: grid; gap: 4px; justify-items: center; }
+.band i { display: block; width: 34px; height: 56px; border-radius: 4px; border: 1px solid var(--line); }
+.band span { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1><span>k</span>iloro</h1>
+    <p class="tag">Free circuit calculators that show every step.</p>
+  </header>
+  <nav id="tabs" aria-label="Calculators"></nav>
+  <main class="panel">
+    <section class="box" id="inputs" aria-label="Inputs"></section>
+    <section class="box" id="output" aria-live="polite" aria-label="Answer and working"></section>
+  </main>
+  <footer>Runs in your browser. No account, no cost, nothing is sent anywhere. Type values with prefixes: p, n, u, m, k, M, G (for example 4.7k, 100n, 20m).</footer>
+</div>
+
+<script>
+// ---- logic ----
+var SI = { p: 1e-12, n: 1e-9, u: 1e-6, "µ": 1e-6, m: 1e-3, "": 1, k: 1e3, K: 1e3, M: 1e6, G: 1e9 };
+function parse(s) {
+  if (s == null) return NaN;
+  s = String(s).trim();
+  if (!s) return NaN;
+  var m = s.match(/^([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s*([pnuµmkKMG]?)\s*[VAFΩWSsHhz]*$/);
+  if (!m) return NaN;
+  return parseFloat(m[1]) * SI[m[2]];
+}
+var PREFIXES = [[1e9, "G"], [1e6, "M"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "µ"], [1e-9, "n"], [1e-12, "p"]];
+function fmt(x, unit) {
+  if (!isFinite(x)) return "—";
+  if (x === 0) return "0 " + unit;
+  var a = Math.abs(x), pick = PREFIXES[PREFIXES.length - 1];
+  for (var i = 0; i < PREFIXES.length; i++) {
+    if (a >= PREFIXES[i][0] * 0.99995) { pick = PREFIXES[i]; break; }
+  }
+  var v = Number((x / pick[0]).toPrecision(4));
+  return v + " " + pick[1] + unit;
+}
+var E12 = [1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2];
+function nextE12(r) {
+  var exp = Math.floor(Math.log10(r)), base = r / Math.pow(10, exp);
+  for (var i = 0; i < E12.length; i++) {
+    if (E12[i] >= base * 0.9999) return Number((E12[i] * Math.pow(10, exp)).toPrecision(3));
+  }
+  return Number((Math.pow(10, exp + 1)).toPrecision(3));
+}
+function step(f, s, r) { return { f: f, s: s, r: r }; }
+
+function ohm(v) {
+  var V = parse(v.V), I = parse(v.I), R = parse(v.R);
+  var have = [V, I, R].filter(function (x) { return !isNaN(x); }).length;
+  if (have < 2) return { msg: "Enter any two of voltage, current and resistance." };
+  if (have === 3) return { msg: "Clear one field and Kiloro will solve for it." };
+  var steps = [], v1 = V, i1 = I, r1 = R;
+  if (isNaN(R)) {
+    if (I === 0) return { msg: "Current can't be zero when solving for resistance.", err: true };
+    r1 = V / I;
+    steps.push(step("R = V ÷ I", "R = " + fmt(V, "V") + " ÷ " + fmt(I, "A"), "R = " + fmt(r1, "Ω")));
+  } else if (isNaN(I)) {
+    if (R === 0) return { msg: "Resistance can't be zero when solving for current.", err: true };
+    i1 = V / R;
+    steps.push(step("I = V ÷ R", "I = " + fmt(V, "V") + " ÷ " + fmt(R, "Ω"), "I = " + fmt(i1, "A")));
+  } else {
+    v1 = I * R;
+    steps.push(step("V = I × R", "V = " + fmt(I, "A") + " × " + fmt(R, "Ω"), "V = " + fmt(v1, "V")));
+  }
+  var P = v1 * i1;
+  steps.push(step("P = V × I", "P = " + fmt(v1, "V") + " × " + fmt(i1, "A"), "P = " + fmt(P, "W")));
+  return {
+    results: [["Voltage", fmt(v1, "V")], ["Current", fmt(i1, "A")], ["Resistance", fmt(r1, "Ω")], ["Power", fmt(P, "W")]],
+    steps: steps,
+    note: "Power is the heat the resistor gives off. Pick a resistor rated for at least twice this."
+  };
+}
+function divider(v) {
+  var Vin = parse(v.Vin), R1 = parse(v.R1), R2 = parse(v.R2);
+  if ([Vin, R1, R2].some(isNaN)) return { msg: "Enter the input voltage and both resistors." };
+  var total = R1 + R2;
+  if (total === 0) return { msg: "R1 and R2 can't both be zero.", err: true };
+  var I = Vin / total, Vout = I * R2;
+  return {
+    results: [["Output", fmt(Vout, "V")], ["Current", fmt(I, "A")], ["Ratio", Number((R2 / total * 100).toPrecision(4)) + " %"]],
+    steps: [
+      step("R_total = R1 + R2", "R_total = " + fmt(R1, "Ω") + " + " + fmt(R2, "Ω"), "R_total = " + fmt(total, "Ω")),
+      step("I = Vin ÷ R_total", "I = " + fmt(Vin, "V") + " ÷ " + fmt(total, "Ω"), "I = " + fmt(I, "A")),
+      step("Vout = I × R2", "Vout = " + fmt(I, "A") + " × " + fmt(R2, "Ω"), "Vout = " + fmt(Vout, "V"))
+    ],
+    note: "This holds only when whatever you connect to the output draws much less current than the divider itself."
+  };
+}
+function combine(v) {
+  var toks = String(v.list || "").split(/[\s,;]+/).filter(Boolean).map(parse);
+  if (toks.length < 2 || toks.some(function (x) { return isNaN(x) || x < 0; }))
+    return { msg: "Enter two or more resistor values separated by commas, such as 100, 220, 4.7k.", err: toks.length > 0 && toks.some(isNaN) };
+  var shown = toks.slice(0, 6), more = toks.length > 6 ? " + …" : "";
+  var series = toks.reduce(function (a, b) { return a + b; }, 0);
+  var hasZero = toks.some(function (x) { return x === 0; });
+  var par = hasZero ? 0 : 1 / toks.reduce(function (a, b) { return a + 1 / b; }, 0);
+  var steps = [
+    step("R_series = R1 + R2 + …", "R_series = " + shown.map(function (x) { return fmt(x, "Ω"); }).join(" + ") + more, "R_series = " + fmt(series, "Ω"))
+  ];
+  if (hasZero) {
+    steps.push(step("A 0 Ω part is a short circuit", "Current takes the zero-resistance path", "R_parallel = 0 Ω"));
+  } else {
+    var sumInv = toks.reduce(function (a, b) { return a + 1 / b; }, 0);
+    steps.push(step("1 ÷ R_parallel = 1÷R1 + 1÷R2 + …", "1 ÷ R_parallel = " + shown.map(function (x) { return "1/" + fmt(x, "Ω"); }).join(" + ") + more, "1 ÷ R_parallel = " + Number(sumInv.toPrecision(4)) + " S"));
+    steps.push(step("R_parallel = 1 ÷ (sum)", "R_parallel = 1 ÷ " + Number(sumInv.toPrecision(4)), "R_parallel = " + fmt(par, "Ω")));
+  }
+  return {
+    results: [["In series", fmt(series, "Ω")], ["In parallel", fmt(par, "Ω")], ["Parts", String(toks.length)]],
+    steps: steps,
+    note: "Parallel resistance is always smaller than the smallest single resistor."
+  };
+}
+function rc(v) {
+  var R = parse(v.R), C = parse(v.C);
+  if (isNaN(R) || isNaN(C)) return { msg: "Enter a resistance and a capacitance." };
+  if (R <= 0 || C <= 0) return { msg: "Both values must be greater than zero.", err: true };
+  var tau = R * C, fc = 1 / (2 * Math.PI * tau);
+  return {
+    results: [["Time constant", fmt(tau, "s")], ["Cutoff", fmt(fc, "Hz")], ["Fully charged", fmt(5 * tau, "s")]],
+    steps: [
+      step("τ = R × C", "τ = " + fmt(R, "Ω") + " × " + fmt(C, "F"), "τ = " + fmt(tau, "s")),
+      step("fc = 1 ÷ (2π × R × C)", "fc = 1 ÷ (2π × " + fmt(tau, "s") + ")", "fc = " + fmt(fc, "Hz")),
+      step("Charged to 99.3% after 5τ", "5 × " + fmt(tau, "s"), "t = " + fmt(5 * tau, "s"))
+    ],
+    note: "After one τ the capacitor reaches 63.2% of the supply voltage. The cutoff is where an RC low-pass filter drops to 70.7% of its input."
+  };
+}
+function led(v) {
+  var Vs = parse(v.Vs), Vf = parse(v.Vf), If = parse(v.If);
+  if ([Vs, Vf, If].some(isNaN)) return { msg: "Enter the supply voltage, the LED's forward voltage and the current you want." };
+  if (If <= 0) return { msg: "Current must be greater than zero.", err: true };
+  if (Vs <= Vf) return { msg: "The supply must be higher than the LED's forward voltage.", err: true };
+  var drop = Vs - Vf, R = drop / If, std = nextE12(R), Ia = drop / std, P = Ia * Ia * std;
+  return {
+    results: [["Exact value", fmt(R, "Ω")], ["Use (E12)", fmt(std, "Ω")], ["Real current", fmt(Ia, "A")], ["Resistor power", fmt(P, "W")]],
+    steps: [
+      step("V_R = Vs − Vf", "V_R = " + fmt(Vs, "V") + " − " + fmt(Vf, "V"), "V_R = " + fmt(drop, "V")),
+      step("R = V_R ÷ I", "R = " + fmt(drop, "V") + " ÷ " + fmt(If, "A"), "R = " + fmt(R, "Ω")),
+      step("Round up to a standard E12 value", "Next E12 value at or above " + fmt(R, "Ω"), "R = " + fmt(std, "Ω")),
+      step("I = V_R ÷ R, then P = I² × R", "I = " + fmt(drop, "V") + " ÷ " + fmt(std, "Ω"), "I = " + fmt(Ia, "A") + ", P = " + fmt(P, "W"))
+    ],
+    note: "Rounding up keeps the LED current at or below your target. A typical red LED drops about 2 V and a white or blue one about 3 V."
+  };
+}
+function nf(x) { return Number(x.toPrecision(4)); }
+
+function opamp(v) {
+  var Rf = parse(v.Rf), Rin = parse(v.Rin), Vin = parse(v.Vin), Vs = parse(v.Vs);
+  if ([Rf, Rin, Vin].some(isNaN)) return { msg: "Enter Rf, Rin and the input voltage." };
+  if (Rin <= 0 || Rf < 0) return { msg: "Rin must be above zero and Rf can't be negative.", err: true };
+  var gI = -Rf / Rin, gN = 1 + Rf / Rin, vI = gI * Vin, vN = gN * Vin;
+  var rail = !isNaN(Vs) && Vs > 0 ? Vs : null, clipped = false;
+  function lim(x) {
+    if (rail !== null && Math.abs(x) > rail) { clipped = true; return (x < 0 ? -1 : 1) * rail; }
+    return x;
+  }
+  var oI = lim(vI), oN = lim(vN);
+  return {
+    results: [
+      ["Inverting gain", String(nf(gI))],
+      ["Inverting output", fmt(oI, "V") + (oI !== vI ? " (clipped)" : "")],
+      ["Non-inverting gain", String(nf(gN))],
+      ["Non-inverting output", fmt(oN, "V") + (oN !== vN ? " (clipped)" : "")]
+    ],
+    steps: [
+      step("Inverting gain = −Rf ÷ Rin", "−" + fmt(Rf, "Ω") + " ÷ " + fmt(Rin, "Ω"), "gain = " + nf(gI)),
+      step("Inverting output = gain × Vin", nf(gI) + " × " + fmt(Vin, "V"), "Vout = " + fmt(vI, "V")),
+      step("Non-inverting gain = 1 + Rf ÷ Rin", "1 + " + fmt(Rf, "Ω") + " ÷ " + fmt(Rin, "Ω"), "gain = " + nf(gN)),
+      step("Non-inverting output = gain × Vin", nf(gN) + " × " + fmt(Vin, "V"), "Vout = " + fmt(vN, "V"))
+    ],
+    note: (clipped ? "At least one output would go past the supply rail, so it is shown clipped at ±" + fmt(rail, "V") + ". " : "") +
+      "Assumes an ideal op-amp. Rf runs from the output back to the input, and an inverting circuit flips the sign."
+  };
+}
+
+function dur(h) {
+  if (h < 1) return nf(h * 60) + " minutes";
+  if (h < 48) return nf(h) + " hours";
+  var d = h / 24;
+  if (d < 730) return nf(d) + " days";
+  return nf(d / 365) + " years";
+}
+function battery(v) {
+  var cap = parse(v.cap), use = parse(v.use), act = parse(v.act), slp = parse(v.slp), pct = parse(v.pct);
+  if ([cap, use, act, slp, pct].some(isNaN)) return { msg: "Fill in all five values as plain numbers." };
+  if (cap <= 0 || use <= 0 || use > 100) return { msg: "Capacity must be above zero and the usable share between 0 and 100.", err: true };
+  if (act < 0 || slp < 0 || pct < 0 || pct > 100) return { msg: "Currents can't be negative and the awake share must be between 0 and 100.", err: true };
+  var avg = (act * pct + slp * (100 - pct)) / 100;
+  if (avg <= 0) return { msg: "Average current must be above zero.", err: true };
+  var usable = cap * use / 100, hours = usable / avg;
+  return {
+    results: [["Run time", dur(hours)], ["Average current", nf(avg) + " mA"], ["Usable capacity", nf(usable) + " mAh"]],
+    steps: [
+      step("Average current = awake × share awake + sleep × share asleep",
+        nf(act) + " mA × " + nf(pct) + "% + " + nf(slp) + " mA × " + nf(100 - pct) + "%", "average = " + nf(avg) + " mA"),
+      step("Usable capacity = capacity × usable share", nf(cap) + " mAh × " + nf(use) + "%", "usable = " + nf(usable) + " mAh"),
+      step("Run time = usable capacity ÷ average current", nf(usable) + " mAh ÷ " + nf(avg) + " mA", "time = " + dur(hours))
+    ],
+    note: "This is a best case. Cold, age and high current all reduce what a battery really delivers. A device that never sleeps should use 100% awake."
+  };
+}
+
+var COLORS = ["black", "brown", "red", "orange", "yellow", "green", "blue", "violet", "grey", "white"];
+var COLOR_HEX = { black: "#161616", brown: "#7a4a21", red: "#d32f2f", orange: "#f57c00", yellow: "#fbc02d", green: "#2e8b57", blue: "#1e63c6", violet: "#7e3fb5", grey: "#8d9490", white: "#f5f5f5", gold: "#c9a227", silver: "#b8bcc0" };
+var TOL = { brown: 1, red: 2, green: 0.5, blue: 0.25, violet: 0.1, grey: 0.05, gold: 5, silver: 10 };
+function cname(w) { w = w.toLowerCase(); return w === "gray" ? "grey" : w === "purple" ? "violet" : w; }
+function multOf(c) { if (c === "gold") return 0.1; if (c === "silver") return 0.01; var i = COLORS.indexOf(c); return i < 0 ? NaN : Math.pow(10, i); }
+function swatches(list) { return list.map(function (c) { return { c: COLOR_HEX[c], n: c }; }); }
+
+function decodeBands(b) {
+  var n = b.length;
+  if (n < 3 || n > 5) return { msg: "Use 3, 4 or 5 band colors.", err: true };
+  var nd = n === 5 ? 3 : 2, digits = b.slice(0, nd).map(function (c) { return COLORS.indexOf(c); });
+  if (digits.some(function (d) { return d < 0; })) return { msg: "The first " + nd + " bands must be digit colors: black, brown, red, orange, yellow, green, blue, violet, grey or white.", err: true };
+  var mc = b[nd], m = multOf(mc);
+  if (isNaN(m)) return { msg: "Band " + (nd + 1) + " is the multiplier. Use a digit color, gold or silver.", err: true };
+  var tc = n > nd + 1 ? b[nd + 1] : null, tol = tc ? TOL[tc] : 20;
+  if (tc && tol === undefined) return { msg: "The last band is the tolerance. Use brown, red, green, blue, violet, grey, gold or silver.", err: true };
+  var num = parseInt(digits.join(""), 10), value = num * m;
+  var lo = value * (1 - tol / 100), hi = value * (1 + tol / 100), ml = Number(m.toPrecision(3));
+  return {
+    swatches: swatches(b),
+    results: [["Value", fmt(value, "Ω")], ["Tolerance", "±" + tol + " %"], ["Range", fmt(lo, "Ω") + " to " + fmt(hi, "Ω")]],
+    steps: [
+      step("The first " + nd + " bands are digits", b.slice(0, nd).map(function (c, i) { return c + " = " + digits[i]; }).join(", "), "digits = " + num),
+      step("The next band is the multiplier", mc + " = ×" + ml, ""),
+      step("Value = digits × multiplier", num + " × " + ml, "R = " + fmt(value, "Ω"))
+    ],
+    note: tc ? "Read from the end that is farthest from the tolerance band, which is usually gold or silver." : "A resistor with only three bands has a tolerance of ±20%."
+  };
+}
+function encodeValue(x) {
+  if (isNaN(x)) return { msg: "Type band colors such as brown black red gold, or a value such as 4.7k.", err: true };
+  if (x <= 0) return { msg: "The value must be greater than zero.", err: true };
+  var e = Math.floor(Math.log10(x)), lead = x / Math.pow(10, e);
+  if (lead >= 10) e++; else if (lead < 1) e--;
+  var found = null;
+  for (var n = 2; n <= 3 && !found; n++) {
+    var scale = Math.pow(10, e - (n - 1)), mant = Math.round(x / scale);
+    if (Math.abs(mant * scale - x) <= 1e-9 * x && mant >= Math.pow(10, n - 1) && mant < Math.pow(10, n)) found = { n: n, mant: mant, m: e - (n - 1) };
+  }
+  if (!found) return { msg: "That value needs more than 3 significant digits, which a color code can't show.", err: true };
+  if (found.m < -2 || found.m > 9) return { msg: "That value is outside what a color code can show (about 0.1 Ω to 99 GΩ).", err: true };
+  var ds = String(found.mant), mc = found.m >= 0 ? COLORS[found.m] : found.m === -1 ? "gold" : "silver";
+  var tc = found.n === 2 ? "gold" : "brown", tolv = TOL[tc], mv = Number(Math.pow(10, found.m).toPrecision(3));
+  var bands = ds.split("").map(function (d) { return COLORS[+d]; }).concat([mc, tc]);
+  return {
+    swatches: swatches(bands),
+    results: [["Bands", bands.join(" ")], ["Style", (found.n + 2) + "-band"], ["Tolerance", "±" + tolv + " % (assumed)"]],
+    steps: [
+      step("Split the value into digits and a multiplier", fmt(x, "Ω") + " = " + found.mant + " × " + mv, "digits " + found.mant + ", multiplier ×" + mv),
+      step("Each digit is a color", ds.split("").map(function (d) { return d + " = " + COLORS[+d]; }).join(", "), ""),
+      step("The multiplier is a color too", "×" + mv + " = " + mc, "bands: " + bands.join(" "))
+    ],
+    note: "The tolerance band is assumed: gold (±5%) for 4 bands and brown (±1%) for 5 bands. Real parts may differ."
+  };
+}
+function colorcode(v) {
+  var raw = String(v.code || "").trim();
+  if (!raw) return { msg: "Type band colors such as brown black red gold, or a resistor value such as 4.7k." };
+  var toks = raw.split(/[\s,;-]+/).filter(Boolean).map(cname);
+  if (toks.every(function (t) { return COLOR_HEX[t] !== undefined; })) return decodeBands(toks);
+  return encodeValue(parse(raw));
+}
+
+function group4(b) { while (b.length % 4) b = "0" + b; return b.replace(/(.{4})(?=.)/g, "$1 "); }
+function baseconv(v) {
+  var raw = String(v.num || "").trim().replace(/[_\s]/g, "");
+  if (!raw) return { msg: "Type a number such as 255, 0xFF or 0b1010." };
+  var m = raw.match(/^(-?)(?:0x([0-9a-f]+)|0b([01]+)|(\d+))$/i);
+  if (!m) return { msg: "Use plain decimal, 0x before hex digits, or 0b before binary digits.", err: true };
+  var base = m[2] ? 16 : m[3] ? 2 : 10, digs = m[2] || m[3] || m[4];
+  var val = BigInt((base === 16 ? "0x" : base === 2 ? "0b" : "") + digs);
+  var neg = m[1] === "-" && val !== 0n;
+  if (val >= (1n << 64n)) return { msg: "Numbers of 64 bits or more aren't supported.", err: true };
+  var n = neg ? -val : val, steps = [], hex, bin, size;
+  if (base !== 10) {
+    var up = digs.toUpperCase().split("");
+    var terms = up.slice(0, 8).map(function (d, i) { return d + "×" + base + "^" + (up.length - 1 - i); });
+    steps.push(step("Each digit is worth base^position", terms.join(" + ") + (up.length > 8 ? " + …" : ""), "= " + val));
+  }
+  if (!neg) {
+    hex = val.toString(16).toUpperCase(); bin = val.toString(2);
+    size = bin.length + (bin.length === 1 ? " bit" : " bits");
+    if (base === 16) {
+      var hd = hex.split("");
+      steps.push(step("Each hex digit is 4 bits",
+        hd.slice(0, 8).map(function (d) { return d + " = " + parseInt(d, 16).toString(2).padStart(4, "0"); }).join(", ") + (hd.length > 8 ? ", …" : ""),
+        "= " + group4(bin)));
+    } else if (base === 10 && val > 0n && val <= 9007199254740991n) {
+      var q = Number(val), lines = [];
+      while (q > 0 && lines.length < 6) { lines.push(q + " ÷ 2 = " + Math.floor(q / 2) + " r " + (q % 2)); q = Math.floor(q / 2); }
+      steps.push(step("Divide by 2 and keep each remainder, then read them from last to first", lines.join(" · ") + (q > 0 ? " · …" : ""), "= " + group4(bin)));
+    }
+    if (base !== 16) {
+      var gs = group4(bin).split(" ");
+      steps.push(step("Each group of four bits is one hex digit",
+        gs.slice(0, 8).map(function (g) { return g + " = " + parseInt(g, 2).toString(16).toUpperCase(); }).join(", ") + (gs.length > 8 ? ", …" : ""),
+        "= 0x" + hex));
+    }
+  } else {
+    var w = [8, 16, 32, 64].filter(function (w) { return n >= -(1n << BigInt(w - 1)); })[0];
+    if (!w) return { msg: "That number is too small to fit in 64 bits.", err: true };
+    var tw = (1n << BigInt(w)) + n;
+    bin = tw.toString(2).padStart(w, "0"); hex = tw.toString(16).toUpperCase().padStart(w / 4, "0");
+    size = w + "-bit signed";
+    steps.push(step("Negative numbers are stored as two's complement (" + w + " bits)", "2^" + w + " − " + val + " = " + tw, "= " + group4(bin)));
+  }
+  return {
+    results: [["Decimal", n.toString()], ["Hex", "0x" + hex], ["Binary", "0b" + group4(bin)], ["Size", size]],
+    steps: steps,
+    note: neg ? "Hex and binary are shown the way a microcontroller stores a negative number, as two's complement." : "Start a number with 0x for hex or 0b for binary. Plain digits are decimal."
+  };
+}
+// ---- end logic ----
+
+var TOOLS = [
+  { id: "ohm", name: "Ohm's law", blurb: "Enter any two values. Kiloro solves for the rest.", calc: ohm,
+    fields: [["V", "Voltage", "V", "12"], ["I", "Current", "A", "20m"], ["R", "Resistance", "Ω", ""]],
+    hint: "Leave one field empty." },
+  { id: "divider", name: "Voltage divider", blurb: "Two resistors in series split a voltage.", calc: divider,
+    fields: [["Vin", "Input voltage", "V", "5"], ["R1", "R1 (top)", "Ω", "10k"], ["R2", "R2 (bottom)", "Ω", "4.7k"]],
+    hint: "Output is measured across R2." },
+  { id: "combine", name: "Series and parallel", blurb: "Combine any number of resistors.", calc: combine,
+    fields: [["list", "Resistor values", "Ω", "100, 220, 330"]],
+    hint: "Separate values with commas." },
+  { id: "rc", name: "RC circuit", blurb: "Time constant and filter cutoff.", calc: rc,
+    fields: [["R", "Resistance", "Ω", "10k"], ["C", "Capacitance", "F", "100n"]],
+    hint: "Use n for nano and u for micro." },
+  { id: "led", name: "LED resistor", blurb: "Pick the resistor that protects an LED.", calc: led,
+    fields: [["Vs", "Supply voltage", "V", "5"], ["Vf", "LED forward voltage", "V", "2"], ["If", "Wanted current", "A", "20m"]],
+    hint: "Check your LED's datasheet for Vf and the maximum current." },
+  { id: "opamp", name: "Op-amp gain", blurb: "Gain and output voltage for the two common op-amp circuits.", calc: opamp,
+    fields: [["Rf", "Feedback resistor Rf", "Ω", "10k"], ["Rin", "Input resistor Rin", "Ω", "1k"], ["Vin", "Input voltage", "V", "0.5"], ["Vs", "Supply rail ±, optional", "V", "12"]],
+    hint: "Clear the supply field to skip the clipping check." },
+  { id: "battery", name: "Battery life", blurb: "How long a battery lasts, including sleep time.", calc: battery,
+    fields: [["cap", "Battery capacity", "mAh", "2000"], ["use", "Usable share of capacity", "%", "80"], ["act", "Current when awake", "mA", "120"], ["slp", "Current when sleeping", "mA", "0.01"], ["pct", "Share of time awake", "%", "1"]],
+    hint: "Enter plain numbers in the units shown. The example is an ESP32 that wakes up 1% of the time." },
+  { id: "color", name: "Resistor colors", blurb: "Read the bands, or find the bands for a value.", calc: colorcode,
+    fields: [["code", "Band colors or a value", "", "brown black red gold"]],
+    hint: "Type colors like yellow violet red gold, or a value like 4.7k." },
+  { id: "base", name: "Number bases", blurb: "Convert between decimal, hex and binary.", calc: baseconv,
+    fields: [["num", "Number", "", "0xFF"]],
+    hint: "Start with 0x for hex or 0b for binary. Negative decimals work too." }
+];
+var vals = {};
+TOOLS.forEach(function (t) { vals[t.id] = {}; t.fields.forEach(function (f) { vals[t.id][f[0]] = f[3]; }); });
+
+var tabsEl = document.getElementById("tabs"), inEl = document.getElementById("inputs"), outEl = document.getElementById("output");
+var current = TOOLS[0];
+
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+function renderTabs() {
+  tabsEl.innerHTML = TOOLS.map(function (t) {
+    return '<a href="#' + t.id + '"' + (t.id === current.id ? ' aria-current="page"' : "") + ">" + esc(t.name) + "</a>";
+  }).join("");
+}
+function renderInputs() {
+  var t = current;
+  inEl.innerHTML = "<h2>" + esc(t.name) + '</h2><p class="blurb">' + esc(t.blurb) + "</p>" +
+    t.fields.map(function (f) {
+      var id = t.id + "-" + f[0];
+      return '<div class="row"><label for="' + id + '">' + esc(f[1]) + '</label><div class="inp"><input id="' + id + '" type="text" inputmode="text" autocomplete="off" spellcheck="false" value="' + esc(vals[t.id][f[0]]) + '">' + (f[2] ? '<span class="u">' + esc(f[2]) + "</span>" : "") + "</div></div>";
+    }).join("") +
+    '<p class="hint">Example values are filled in. Change any of them. ' + esc(t.hint) + "</p>";
+  t.fields.forEach(function (f) {
+    document.getElementById(t.id + "-" + f[0]).addEventListener("input", function (e) {
+      vals[t.id][f[0]] = e.target.value;
+      renderOutput();
+    });
+  });
+}
+function renderOutput() {
+  var r = current.calc(vals[current.id]);
+  if (r.msg) { outEl.innerHTML = '<p class="msg' + (r.err ? " err" : "") + '">' + esc(r.msg) + "</p>"; return; }
+  outEl.innerHTML =
+    swatchHtml(r) + '<div class="results">' + r.results.map(function (x) { return '<div class="res"><div class="k">' + esc(x[0]) + '</div><div class="v">' + esc(x[1]) + "</div></div>"; }).join("") + "</div>" +
+    "<h3>Working</h3><ol class=\"steps\">" + r.steps.map(function (s) {
+      return '<li><div class="f">' + esc(s.f) + '</div><div class="s">' + esc(s.s) + '</div>' + (s.r ? '<div class="r">' + esc(s.r) + "</div>" : "") + "</li>";
+    }).join("") + "</ol>" + (r.note ? '<p class="note">' + esc(r.note) + "</p>" : "") + '<button type="button" id="copy" class="copy">Copy answer</button>';
+  wireCopy(r);
+}
+function swatchHtml(r) {
+  if (!r.swatches) return "";
+  return '<div class="bands" aria-label="Band colors">' + r.swatches.map(function (s) {
+    return '<div class="band"><i style="background:' + s.c + '"></i><span>' + esc(s.n) + "</span></div>";
+  }).join("") + "</div>";
+}
+function answerText(r) {
+  var t = [current.name];
+  r.results.forEach(function (x) { t.push(x[0] + ": " + x[1]); });
+  t.push("");
+  r.steps.forEach(function (s, i) {
+    t.push((i + 1) + ". " + s.f);
+    t.push("   " + s.s);
+    if (s.r) t.push("   " + s.r);
+  });
+  return t.join("\n");
+}
+function wireCopy(r) {
+  var b = document.getElementById("copy");
+  if (!b) return;
+  b.addEventListener("click", function () {
+    var text = answerText(r);
+    function ok() { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy answer"; }, 1500); }
+    function fallback() {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        var done = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (done) ok(); else b.textContent = "Copy not available here";
+      } catch (e) { b.textContent = "Copy not available here"; }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback);
+      else fallback();
+    } catch (e) { fallback(); }
+  });
+}
+function route() {
+  var id = (location.hash || "").replace("#", "");
+  var t = TOOLS.filter(function (x) { return x.id === id; })[0] || TOOLS[0];
+  current = t;
+  renderTabs(); renderInputs(); renderOutput();
+}
+window.addEventListener("hashchange", route);
+route();
+</script>
+
+</body>
+</html>
